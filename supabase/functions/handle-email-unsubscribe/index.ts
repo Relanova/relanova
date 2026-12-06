@@ -1,3 +1,4 @@
+import { emailDiagnostic } from '../_shared/email-diagnostics.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -100,7 +101,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (updateError) {
-    console.error('Failed to mark token as used', { error: updateError, token })
+    emailDiagnostic('error', 'Failed to mark token as used')
     return jsonResponse({ error: 'Failed to process unsubscribe' }, 500)
   }
 
@@ -117,14 +118,11 @@ Deno.serve(async (req) => {
     )
 
   if (suppressError) {
-    console.error('Failed to suppress email', {
-      error: suppressError,
-      email: tokenRecord.email,
-    })
+    emailDiagnostic('error', 'Failed to suppress email')
     return jsonResponse({ error: 'Failed to process unsubscribe' }, 500)
   }
 
-  console.log('Email unsubscribed', { email: tokenRecord.email })
+  emailDiagnostic('log', 'Email unsubscribed')
 
   return jsonResponse({ success: true })
 })

@@ -1,3 +1,4 @@
+import { emailDiagnostic } from '../_shared/email-diagnostics.ts'
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
   if (!supabaseUrl || !supabaseServiceKey) {
-    console.error('Missing required environment variables')
+    emailDiagnostic('error', 'Missing required environment variables')
     return new Response(
       JSON.stringify({ error: 'Server configuration error' }),
       {
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
   const template = TEMPLATES[templateName]
 
   if (!template) {
-    console.error('Template not found in registry', { templateName })
+    emailDiagnostic('error', 'Template not found in registry')
     return new Response(
       JSON.stringify({
         error: `Template '${templateName}' not found. Available: ${Object.keys(TEMPLATES).join(', ')}`,
@@ -133,10 +134,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (suppressionError) {
-    console.error('Suppression check failed — refusing to send', {
-      error: suppressionError,
-      effectiveRecipient,
-    })
+    emailDiagnostic('error', 'Suppression check failed - refusing to send')
     return new Response(
       JSON.stringify({ error: 'Failed to verify suppression status' }),
       {
@@ -155,7 +153,7 @@ Deno.serve(async (req) => {
       status: 'suppressed',
     })
 
-    console.log('Email suppressed', { effectiveRecipient, templateName })
+    emailDiagnostic('log', 'Email suppressed')
     return new Response(
       JSON.stringify({ success: false, reason: 'email_suppressed' }),
       {
@@ -177,10 +175,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (tokenLookupError) {
-    console.error('Token lookup failed', {
-      error: tokenLookupError,
-      email: normalizedEmail,
-    })
+    emailDiagnostic('error', 'Token lookup failed')
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: templateName,
@@ -211,9 +206,7 @@ Deno.serve(async (req) => {
       )
 
     if (tokenError) {
-      console.error('Failed to create unsubscribe token', {
-        error: tokenError,
-      })
+      emailDiagnostic('error', 'Failed to create unsubscribe token')
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: templateName,
@@ -239,10 +232,7 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (reReadError || !storedToken) {
-      console.error('Failed to read back unsubscribe token after upsert', {
-        error: reReadError,
-        email: normalizedEmail,
-      })
+      emailDiagnostic('error', 'Failed to read back unsubscribe token after upsert')
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: templateName,
@@ -262,9 +252,7 @@ Deno.serve(async (req) => {
   } else {
     // Token exists but is already used — email should have been caught by suppression check above.
     // This is a safety fallback; log and skip sending.
-    console.warn('Unsubscribe token already used but email not suppressed', {
-      email: normalizedEmail,
-    })
+    emailDiagnostic('warn', 'Unsubscribe token already used but email not suppressed')
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: templateName,
@@ -327,11 +315,7 @@ Deno.serve(async (req) => {
   })
 
   if (enqueueError) {
-    console.error('Failed to enqueue email', {
-      error: enqueueError,
-      templateName,
-      effectiveRecipient,
-    })
+    emailDiagnostic('error', 'Failed to enqueue email')
 
     await supabase.from('email_send_log').insert({
       message_id: messageId,
@@ -347,7 +331,7 @@ Deno.serve(async (req) => {
     })
   }
 
-  console.log('Transactional email enqueued', { templateName, effectiveRecipient })
+  emailDiagnostic('log', 'Transactional email enqueued')
 
   return new Response(
     JSON.stringify({ success: true, queued: true }),
