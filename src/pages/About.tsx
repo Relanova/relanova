@@ -25,7 +25,7 @@ const bridgeLayers = [
 ];
 
 const kortOverMij = [
-  "15+ jaar ervaring in strategie, marketing en partnerships",
+  "20+ jaar professionele ervaring in strategie, marketing en partnerships",
   "Werkte voor Nationale Loterij, BASE, Telenet, Nestlé, Vandemoortele e.a.",
   "Met Relanova o.a. Orange, Unilin, Herta, BNXT League",
   "Van strategie en positionering tot sponsoring, activatie en events",
@@ -81,7 +81,7 @@ const About = () => {
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10 lg:gap-[60px] items-start">
             <div className="max-w-[680px] space-y-5">
               <p className="text-muted-foreground leading-relaxed font-sans text-base md:text-[17px]">
-                Ik ben Monia. Al meer dan 15 jaar help ik bedrijven groeien met strategie, de juiste
+                Ik ben Monia. Met 20+ jaar professionele ervaring help ik bedrijven groeien met strategie, de juiste
                 mensen en sterke partnerships. Ik werkte voor merken als de Nationale Loterij, BASE,
                 Telenet, Nestlé, Vandemoortele e.a., van strategie en positionering tot sponsoring,
                 activatie en events. Met Relanova help ik vandaag onder meer bedrijven zoals Orange,

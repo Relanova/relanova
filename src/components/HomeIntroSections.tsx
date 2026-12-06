@@ -49,8 +49,8 @@ export const CasesResultatenHome = () => {
 
         <div className="grid grid-cols-2 gap-6 max-w-2xl mx-auto mb-10">
           <div className="text-center">
-            <p className="text-3xl md:text-4xl font-bold text-[#245163]">15+</p>
-            <p className="text-sm text-gray-600 mt-1">jaar ervaring</p>
+            <p className="text-3xl md:text-4xl font-bold text-[#245163]">20+</p>
+            <p className="text-sm text-gray-600 mt-1">jaar professionele ervaring</p>
           </div>
           <div className="text-center">
             <p className="text-3xl md:text-4xl font-bold text-[#245163]">40+</p>

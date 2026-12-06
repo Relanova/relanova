@@ -191,7 +191,7 @@ const more: Recommendation[] = [
 ];
 
 const stats = [
-  { value: "15+", label: "jaar ervaring" },
+  { value: "20+", label: "jaar professionele ervaring" },
   { value: "40+", label: "LinkedIn-aanbevelingen" },
 ];
 
