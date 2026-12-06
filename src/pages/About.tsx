@@ -147,7 +147,7 @@ const About = () => {
               <h2 className="text-2xl font-serif font-bold text-foreground mb-4">Missie</h2>
               <p className="text-muted-foreground leading-relaxed font-sans">
                 Strategie, mensen en relaties samenbrengen zodat er groei ontstaat. Ik geef organisaties
-                helderheid, richting en daadkracht - zodat plannen niet in documenten blijven hangen,
+                helderheid, richting en daadkracht, zodat plannen niet in documenten blijven hangen
                 maar zichtbaar worden in de markt.
               </p>
             </div>

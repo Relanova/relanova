@@ -151,7 +151,7 @@ const Contact = () => {
                   <h4 className="font-serif font-semibold text-primary-foreground text-sm">Reactietijd</h4>
                 </div>
                 <p className="text-primary-foreground/70 text-sm font-sans">
-                  We antwoorden binnen 24 uur op elk bericht. Voor dringende zaken,
+                  Ik antwoord binnen 24 uur op elk bericht. Voor dringende zaken,
                   bel of WhatsApp direct.
                 </p>
               </div>

@@ -146,7 +146,7 @@ export const HeroCTABlock = ({ hideSecondary = false }: { hideSecondary?: boolea
             <p className="font-sans text-sm text-primary-foreground/70">
               Liever eerst verder kijken?{" "}
               <Link to="/services" className="underline underline-offset-4 hover:text-primary-foreground transition-colors">
-                Bekijk onze diensten →
+                Bekijk mijn diensten →
               </Link>
             </p>
           )}

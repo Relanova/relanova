@@ -322,9 +322,9 @@ export const ZoCrerenWijWaarde = () => {
       <div className="container mx-auto max-w-5xl">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-serif font-bold text-foreground mb-3">
-            Zo creëren wij waarde
+            Zo creëer ik waarde
           </h2>
-          <p className="text-muted-foreground font-sans">Onze aanpak. Jouw resultaat.</p>
+          <p className="text-muted-foreground font-sans">Mijn aanpak. Jouw resultaat.</p>
         </div>
         <div className="grid gap-6 md:grid-cols-3 mb-16">
           {pijlers.map(({ icon: Icon, title, text }) => (
