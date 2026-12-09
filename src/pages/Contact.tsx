@@ -8,14 +8,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
 const serviceOptions = [
-  "B - Business Focus",
-  "R - Relevantie & Realiteit",
-  "I - Identiteit & Inzicht",
-  "D - Design & Richting",
-  "G - Groei & Partnerships",
-  "E - Expansie & Evaluatie",
-  "Volledig BRIDGE-traject",
-  "Ik weet het nog niet",
+  "Strategiesessie",
+  "Strategisch adviseur (maandabonnement)",
+  "Partnership-strategie",
+  "Executive matchmaking",
+  "Executive facilitatie",
+  "Relanova Circle",
+  "Iets anders / ik weet het nog niet",
 ];
 
 const Contact = () => {

@@ -30,7 +30,6 @@ export const CasesResultatenHome = () => {
       <div className="container mx-auto px-4 max-w-6xl">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-[#245163] mb-3">Wat bedrijven zeggen</h2>
-          <p className="text-lg text-gray-700">Echte verhalen. Meetbare impact.</p>
           <p className="text-sm text-gray-500 mt-2 italic">Aanbevelingen afkomstig van LinkedIn.</p>
         </div>
 

@@ -1,5 +1,8 @@
 # Selected security fixes
 
+## Homepage en contactformulier
+- [x] Verwijder uitsluitend de subtitel bij de homepage-aanbevelingen en vervang de dienstkeuzes; gecontroleerd op desktop en mobiel.
+
 ## Resultaten
 - [x] Verplaats bestaande cijfers onder de titel, verwijder de zichtbare subtitel en herorden de eerste zes aanbevelingen zonder citaten of stijl te wijzigen; gecontroleerd op desktop en mobiel.
 
