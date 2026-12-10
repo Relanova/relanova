@@ -1,3 +1,4 @@
+import { emailDiagnostic } from '../_shared/email-diagnostics.ts'
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -74,7 +75,7 @@ async function moveToDlq(
     payload,
   })
   if (error) {
-    console.error('Failed to move message to DLQ', { queue, msg_id: msg.msg_id, reason, error })
+    emailDiagnostic('error', 'Failed to move message to DLQ')
   }
 }
 
@@ -84,7 +85,7 @@ Deno.serve(async (req) => {
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
   if (!apiKey || !supabaseUrl || !supabaseServiceKey) {
-    console.error('Missing required environment variables')
+    emailDiagnostic('error', 'Missing required environment variables')
     return new Response(
       JSON.stringify({ error: 'Server configuration error' }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
@@ -144,7 +145,7 @@ Deno.serve(async (req) => {
     })
 
     if (readError) {
-      console.error('Failed to read email batch', { queue, error: readError })
+      emailDiagnostic('error', 'Failed to read email batch')
       continue
     }
 
@@ -173,10 +174,7 @@ Deno.serve(async (req) => {
         .eq('status', 'failed')
 
       if (failedRowsError) {
-        console.error('Failed to load failed-attempt counters', {
-          queue,
-          error: failedRowsError,
-        })
+        emailDiagnostic('error', 'Failed to load failed-attempt counters')
       } else {
         for (const row of failedRows ?? []) {
           const messageId = row?.message_id
@@ -205,12 +203,7 @@ Deno.serve(async (req) => {
         const ageMs = Date.now() - new Date(queuedAt).getTime()
         const maxAgeMs = ttlMinutes[queue] * 60 * 1000
         if (ageMs > maxAgeMs) {
-          console.warn('Email expired (TTL exceeded)', {
-            queue,
-            msg_id: msg.msg_id,
-            queued_at: queuedAt,
-            ttl_minutes: ttlMinutes[queue],
-          })
+          emailDiagnostic('warn', 'Email expired TTL exceeded')
           await moveToDlq(supabase, queue, msg, `TTL exceeded (${ttlMinutes[queue]} minutes)`)
           continue
         }
@@ -232,17 +225,13 @@ Deno.serve(async (req) => {
           .maybeSingle()
 
         if (alreadySent) {
-          console.warn('Skipping duplicate send (already sent)', {
-            queue,
-            msg_id: msg.msg_id,
-            message_id: payload.message_id,
-          })
+          emailDiagnostic('warn', 'Skipping duplicate send already sent')
           const { error: dupDelError } = await supabase.rpc('delete_email', {
             queue_name: queue,
             message_id: msg.msg_id,
           })
           if (dupDelError) {
-            console.error('Failed to delete duplicate message from queue', { queue, msg_id: msg.msg_id, error: dupDelError })
+            emailDiagnostic('error', 'Failed to delete duplicate message from queue')
           }
           continue
         }
@@ -284,18 +273,12 @@ Deno.serve(async (req) => {
           message_id: msg.msg_id,
         })
         if (delError) {
-          console.error('Failed to delete sent message from queue', { queue, msg_id: msg.msg_id, error: delError })
+          emailDiagnostic('error', 'Failed to delete sent message from queue')
         }
         totalProcessed++
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error)
-        console.error('Email send failed', {
-          queue,
-          msg_id: msg.msg_id,
-          read_ct: msg.read_ct,
-          failed_attempts: failedAttempts,
-          error: errorMsg,
-        })
+        emailDiagnostic('error', 'Email send failed')
 
         if (isRateLimited(error)) {
           await supabase.from('email_send_log').insert({

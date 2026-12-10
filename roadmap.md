@@ -8,4 +8,5 @@
 
 - [x] Remove personal addresses and secret tokens from the three selected email handlers; 15 tests passed and handlers deployed.
 - [x] Twee kritieke meldingen over e-mailmisbruik verholpen en gemarkeerd; 24 tests geslaagd, live misbruikpogingen geweigerd en testmelding verstuurd; openbare formulier behouden.
-- [ ] Protect the MCP server with OAuth - awaiting approval to require sign-in for existing external clients.
+- [x] MCP server removed entirely on the owner's request (not needed for the public website).
+- [x] Remaining email functions and the contact form log static labels only; send function no longer reveals suppression status.

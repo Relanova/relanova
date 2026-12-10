@@ -59,7 +59,7 @@ const Contact = () => {
 
       setSubmitted(true);
     } catch (err) {
-      console.error("Contact form error:", err);
+      console.error("Contactformulier: verzenden mislukt (code CF-01)");
       toast({
         title: "Verzenden mislukt",
         description: "Er ging iets mis. Probeer opnieuw of mail direct naar monia@relanova.be.",

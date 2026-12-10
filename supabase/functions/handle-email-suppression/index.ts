@@ -1,3 +1,4 @@
+import { emailDiagnostic } from '../_shared/email-diagnostics.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { WebhookError, verifyWebhookRequest } from 'npm:@lovable.dev/webhooks-js'
 
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
   if (!apiKey || !supabaseUrl || !supabaseServiceKey) {
-    console.error('Missing required environment variables')
+    emailDiagnostic('error', 'Missing required environment variables')
     return jsonResponse({ error: 'Server configuration error' }, 500)
   }
 
@@ -58,24 +59,21 @@ Deno.serve(async (req) => {
     if (error instanceof WebhookError) {
       switch (error.code) {
         case 'invalid_signature':
-          console.error('Invalid webhook signature')
+          emailDiagnostic('error', 'Invalid webhook signature')
           return jsonResponse({ error: 'Invalid signature' }, 401)
         case 'stale_timestamp':
-          console.error('Stale webhook timestamp')
+          emailDiagnostic('error', 'Stale webhook timestamp')
           return jsonResponse({ error: 'Stale timestamp' }, 401)
         case 'invalid_payload':
         case 'invalid_json':
-          console.error('Invalid payload', { code: error.code })
+          emailDiagnostic('error', 'Invalid payload')
           return jsonResponse({ error: 'Invalid payload' }, 400)
         default:
-          console.error('Webhook verification failed', {
-            code: error.code,
-            message: error.message,
-          })
+          emailDiagnostic('error', 'Webhook verification failed')
           return jsonResponse({ error: 'Verification failed' }, 401)
       }
     }
-    console.error('Unexpected error during verification', { error })
+    emailDiagnostic('error', 'Unexpected error during verification')
     return jsonResponse({ error: 'Internal error' }, 500)
   }
 
@@ -95,10 +93,7 @@ Deno.serve(async (req) => {
     )
 
   if (suppressError) {
-    console.error('Failed to upsert suppressed email', {
-      error: suppressError,
-      email_redacted: normalizedEmail[0] + '***@' + normalizedEmail.split('@')[1],
-    })
+    emailDiagnostic('error', 'Failed to upsert suppressed email')
     return jsonResponse({ error: 'Failed to write suppression' }, 500)
   }
 
@@ -119,18 +114,10 @@ Deno.serve(async (req) => {
 
   if (insertError) {
     // Non-fatal — log and continue. The suppression was already recorded.
-    console.warn('Failed to insert email_send_log', {
-      error: insertError,
-    })
+    emailDiagnostic('warn', 'Failed to insert send log entry')
   }
 
-  console.log('Suppression processed', {
-    email_redacted: normalizedEmail[0] + '***@' + normalizedEmail.split('@')[1],
-    reason: payload.reason,
-    is_retry: payload.is_retry,
-    retry_count: payload.retry_count,
-    has_message_id: !!payload.message_id,
-  })
+  emailDiagnostic('log', 'Suppression processed')
 
   return jsonResponse({ success: true })
 })

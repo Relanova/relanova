@@ -193,9 +193,10 @@ Deno.serve(async (req) => {
       status: 'suppressed',
     })
 
+    // Same response as a normal send: callers never learn suppression status.
     emailDiagnostic('log', 'Email suppressed')
     return new Response(
-      JSON.stringify({ success: false, reason: 'email_suppressed' }),
+      JSON.stringify({ success: true }),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -302,7 +303,7 @@ Deno.serve(async (req) => {
         'Unsubscribe token used but email missing from suppressed list',
     })
     return new Response(
-      JSON.stringify({ success: false, reason: 'email_suppressed' }),
+      JSON.stringify({ success: true }),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -374,7 +375,7 @@ Deno.serve(async (req) => {
   emailDiagnostic('log', 'Transactional email enqueued')
 
   return new Response(
-    JSON.stringify({ success: true, queued: true }),
+    JSON.stringify({ success: true }),
     {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

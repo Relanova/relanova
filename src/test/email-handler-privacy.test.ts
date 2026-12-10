@@ -82,4 +82,28 @@ describe('real email handler diagnostic paths', () => {
     expect(JSON.stringify(calls)).not.toContain(token);
     expect(calls.every(args => args.length === 1)).toBe(true);
   });
+  it('answers the same whether or not the recipient is suppressed', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const send = async (results: unknown[]) => {
+      const { serve } = handler('send-transactional-email', results);
+      const response = await serve(new Request('https://app.test/email', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-session' },
+        body: JSON.stringify({ templateName: 'contact-confirmation' }),
+      }));
+      return { status: response.status, body: await response.text() };
+    };
+    const sent = await send([ok(), ok(record)]);
+    expect(sent).toEqual({ status: 200, body: JSON.stringify({ success: true }) });
+    expect(await send([ok({ id: 'test' })])).toEqual(sent);
+    expect(await send([ok(), ok({ ...record, used_at: 'used' })])).toEqual(sent);
+  });
+
+  it('keeps data out of diagnostics in every email function and the contact form', () => {
+    for (const name of ['process-email-queue', 'handle-email-suppression', 'preview-transactional-email',
+      'send-transactional-email', 'auth-email-hook', 'handle-email-unsubscribe']) {
+      expect(readFileSync(`supabase/functions/${name}/index.ts`, 'utf8')).not.toMatch(/console\./);
+    }
+    expect(readFileSync('src/pages/Contact.tsx', 'utf8')).not.toMatch(/console\.\w+\([^)]*,/);
+  });
 });

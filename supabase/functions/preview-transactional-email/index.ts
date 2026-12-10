@@ -1,3 +1,4 @@
+import { emailDiagnostic } from '../_shared/email-diagnostics.ts'
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
@@ -78,10 +79,7 @@ Deno.serve(async (req) => {
         status: 'ready',
       })
     } catch (err) {
-      console.error('Failed to render template for preview', {
-        template: name,
-        error: err,
-      })
+      emailDiagnostic('error', 'Failed to render template for preview')
       results.push({
         templateName: name,
         displayName,
