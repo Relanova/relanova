@@ -14,6 +14,8 @@ import Resultaten from "./pages/Resultaten.tsx";
 import Blog from "./pages/Blog.tsx";
 import News from "./pages/News.tsx";
 import NewsPost from "./pages/NewsPost.tsx";
+import Privacy from "./pages/Privacy.tsx";
+import Terms from "./pages/Terms.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Unsubscribe from "./pages/Unsubscribe.tsx";
 import AdminLogin from "./pages/admin/AdminLogin.tsx";
@@ -40,6 +42,8 @@ const App = () => (
             <Route path="/blog" element={<Blog />} />
             <Route path="/nieuws" element={<News />} />
             <Route path="/nieuws/:slug" element={<NewsPost />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />

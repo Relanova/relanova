@@ -233,7 +233,9 @@ const Contact = () => {
                       id="privacy"
                     />
                     <label htmlFor="privacy" className="text-xs text-muted-foreground font-sans">
-                      Ik ga akkoord met het privacybeleid en geef toestemming voor verwerking van mijn gegevens conform GDPR. *
+                      Ik ga akkoord met het{" "}
+                      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-secondary">privacybeleid</a>{" "}
+                      en geef toestemming voor verwerking van mijn gegevens conform GDPR. *
                     </label>
                   </div>
                   <Button variant="navy" size="lg" type="submit" className="w-full gap-2" disabled={submitting}>
