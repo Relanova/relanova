@@ -219,7 +219,7 @@ const Resultaten = () => {
               ))}
             </div>
           </div>
-          <p className="text-sm font-sans" style={{ color: "#245163" }}>
+          <p className="text-sm font-sans mt-8 mb-8" style={{ color: "#245163" }}>
             Onderstaande quotes zijn publieke aanbevelingen op LinkedIn.
           </p>
         </div>
