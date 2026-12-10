@@ -27,7 +27,7 @@ const HeroSection = () => {
               Wil je groeien maar mis je richting, de juiste connecties of slagkracht?<br />
               Laten we praten.
             </p>
-            <Link to="/contact">
+            <Link to="/contact" className="inline-block mt-8">
               <Button variant="hero" size="xl" className="gap-2 whitespace-nowrap text-lg px-8 py-6 h-auto">
                 Plan een kennismaking
                 <ArrowRight className="w-5 h-5" />
