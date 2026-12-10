@@ -341,7 +341,7 @@ export const ZoCrerenWijWaarde = () => {
             De juiste expertise voor elke opdracht
           </h3>
           <p className="max-w-[760px] mx-auto text-muted-foreground font-sans text-sm leading-relaxed">
-            Per opdracht stel ik het team samen dat nodig is met specialisten en partners die ik persoonlijk ken en vertrouw. Ik ben aan niemand gebonden dus ik kies wie het best past bij jouw vraag. Jij houdt 1 aanspreekpunt: mij.
+            Waar nodig stel ik per opdracht een team samen met specialisten en partners die ik persoonlijk ken en vertrouw. Ik ben aan niemand gebonden, dus ik kies wie het best past bij jouw vraag. Jij houdt 1 aanspreekpunt: mij.
           </p>
         </div>
         <h3 className="text-2xl md:text-3xl font-serif font-bold text-foreground text-center mb-8">
