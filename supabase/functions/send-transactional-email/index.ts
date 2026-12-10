@@ -49,6 +49,9 @@ const notificationSchema = z.object({
   message: z.string().trim().min(50).max(10000),
 })
 
+// A stored enquiry can trigger its owner notification once, shortly after submission.
+const NOTIFY_WINDOW_MS = 15 * 60 * 1000
+
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -137,7 +140,7 @@ Deno.serve(async (req) => {
     if (!template.to) return jsonResponse({ error: 'Notification recipient unavailable' }, 500)
     if (!submissionId) return jsonResponse({ error: 'submissionId is required' }, 400)
     const { data: submission, error } = await supabase.from('contact_submissions')
-      .select('name, email, phone, company, service, message')
+      .select('name, email, phone, company, service, message, created_at, notified_at')
       .eq('id', submissionId).maybeSingle()
     if (error) {
       emailDiagnostic('error', 'Contact submission lookup failed')
@@ -145,6 +148,11 @@ Deno.serve(async (req) => {
     }
     const validated = notificationSchema.safeParse(submission)
     if (!validated.success) return jsonResponse({ error: 'Invalid contact submission' }, 400)
+    // One notification per enquiry, and only right after it was submitted.
+    const createdAt = Date.parse(String(submission?.created_at ?? ''))
+    if (submission?.notified_at || !(Date.now() - createdAt < NOTIFY_WINDOW_MS)) {
+      return jsonResponse({ error: 'Invalid contact submission' }, 400)
+    }
     templateData = validated.data
     effectiveRecipient = template.to
     idempotencyKey = `contact-notify-${submissionId}`
@@ -337,6 +345,14 @@ Deno.serve(async (req) => {
     status: 'pending',
   })
 
+  if (templateName === 'contact-notification') {
+    // Atomic claim: concurrent or repeated requests for the same enquiry send nothing.
+    const { data: claimed, error: claimError } = await supabase.from('contact_submissions')
+      .update({ notified_at: new Date().toISOString() })
+      .eq('id', submissionId).is('notified_at', null).select('id').maybeSingle()
+    if (claimError || !claimed) return jsonResponse({ error: 'Invalid contact submission' }, 400)
+  }
+
   const { error: enqueueError } = await supabase.rpc('enqueue_email', {
     queue_name: 'transactional_emails',
     payload: {
@@ -357,6 +373,9 @@ Deno.serve(async (req) => {
 
   if (enqueueError) {
     emailDiagnostic('error', 'Failed to enqueue email')
+    if (templateName === 'contact-notification') {
+      await supabase.from('contact_submissions').update({ notified_at: null }).eq('id', submissionId)
+    }
 
     await supabase.from('email_send_log').insert({
       message_id: messageId,

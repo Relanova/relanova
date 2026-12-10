@@ -12,7 +12,9 @@ const submission = {
 };
 const verifiedUser = { id: 'verified-user', email: 'verified@example.test', email_confirmed_at: '2026-01-01' };
 
-function setup(user: typeof verifiedUser | null = null, stored: unknown = submission) {
+const fresh = () => ({ ...submission, created_at: new Date().toISOString(), notified_at: null });
+
+function setup(user: typeof verifiedUser | null = null, stored: unknown = fresh(), claimable = true) {
   const source = readFileSync('supabase/functions/send-transactional-email/index.ts', 'utf8');
   const parsed = ts.createSourceFile('handler.ts', source, ts.ScriptTarget.Latest, true);
   const body = parsed.statements.filter(s => !ts.isImportDeclaration(s)).map(s => s.getText(parsed)).join('\n');
@@ -20,9 +22,11 @@ function setup(user: typeof verifiedUser | null = null, stored: unknown = submis
   const to = ownerTemplate.match(/to: '([^']+)'/)?.[1];
   const queries = vi.fn();
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'eq']) chain[method] = () => chain;
+  let claiming = false;
+  for (const method of ['select', 'eq', 'is']) chain[method] = () => chain;
+  chain.update = () => { claiming = true; return chain; };
   let table = '';
-  chain.maybeSingle = async () => ({ data: table === 'contact_submissions' ? stored
+  chain.maybeSingle = async () => ({ data: table === 'contact_submissions' ? (claiming ? (claimable ? { id: submissionId } : null) : stored)
     : table === 'email_unsubscribe_tokens' ? { token: 'test-token', used_at: null } : null, error: null });
   chain.insert = async () => ({ error: null });
   const rpc = vi.fn(async (_name: string, _args: { payload: { to: string; idempotency_key: string } }) => ({ error: null }));
@@ -93,6 +97,21 @@ describe('contact email abuse prevention', () => {
   });
   it('rejects notifications without a stored submission', async () => {
     const h = setup(null, null);
+    expect((await h.request({ templateName: 'contact-notification', submissionId })).status).toBe(400);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+  it('refuses to send the notification again for an enquiry that was already notified', async () => {
+    const h = setup(null, { ...fresh(), notified_at: new Date().toISOString() });
+    expect((await h.request({ templateName: 'contact-notification', submissionId })).status).toBe(400);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+  it('refuses a notification when a concurrent request already claimed the enquiry', async () => {
+    const h = setup(null, fresh(), false);
+    expect((await h.request({ templateName: 'contact-notification', submissionId })).status).toBe(400);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+  it('refuses a notification for an enquiry older than 15 minutes', async () => {
+    const h = setup(null, { ...fresh(), created_at: new Date(Date.now() - 16 * 60 * 1000).toISOString() });
     expect((await h.request({ templateName: 'contact-notification', submissionId })).status).toBe(400);
     expect(h.rpc).not.toHaveBeenCalled();
   });
