@@ -49,30 +49,11 @@ const Contact = () => {
         });
       if (insertError) throw insertError;
 
-      // Confirmation to visitor
-      await supabase.functions.invoke("send-transactional-email", {
-        body: {
-          templateName: "contact-confirmation",
-          recipientEmail: formData.email,
-          idempotencyKey: `contact-confirm-${id}`,
-          templateData: { name: formData.name, message: formData.message },
-        },
-      });
-
       // Notification to Monia
       await supabase.functions.invoke("send-transactional-email", {
         body: {
           templateName: "contact-notification",
-          recipientEmail: "monia@relanova.be",
-          idempotencyKey: `contact-notify-${id}`,
-          templateData: {
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            company: formData.company,
-            service: formData.service,
-            message: formData.message,
-          },
+          submissionId: id,
         },
       });
 

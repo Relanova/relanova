@@ -3,6 +3,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
+import { z } from 'npm:zod@3.25.76'
 
 // Configuration baked in at scaffold time — do NOT change these manually.
 // To update, re-run the email domain setup flow.
@@ -31,15 +32,35 @@ function generateToken(): string {
     .join('')
 }
 
-// Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
-// gateway validates the caller's JWT (anon or service_role) before the request
-// reaches this code. No in-function auth check is needed.
+const requestSchema = z.object({
+  templateName: z.enum(['contact-confirmation', 'contact-notification']).optional(),
+  template_name: z.enum(['contact-confirmation', 'contact-notification']).optional(),
+  submissionId: z.string().uuid().optional(),
+  idempotencyKey: z.string().max(100).optional(),
+  idempotency_key: z.string().max(100).optional(),
+})
+
+const notificationSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().max(254),
+  phone: z.string().max(100).nullable().optional(),
+  company: z.string().max(300).nullable().optional(),
+  service: z.string().max(300).nullable().optional(),
+  message: z.string().trim().min(50).max(10000),
+})
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
+  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -57,19 +78,21 @@ Deno.serve(async (req) => {
 
   // Parse request body
   let templateName: string
-  let recipientEmail: string
+  let submissionId: string | undefined
   let idempotencyKey: string
   let messageId: string
-  let templateData: Record<string, any> = {}
+  let templateData: Record<string, unknown> = {}
   try {
-    const body = await req.json()
-    templateName = body.templateName || body.template_name
-    recipientEmail = body.recipientEmail || body.recipient_email
+    const parsed = requestSchema.safeParse(await req.json())
+    if (!parsed.success) return jsonResponse({ error: 'Invalid email request' }, 400)
+    const body = parsed.data
+    templateName = body.templateName || body.template_name || ''
+    // Accept the existing live form's event key during the frontend rollout.
+    const legacyId = (body.idempotencyKey || body.idempotency_key || '').replace(/^contact-notify-/, '')
+    const validLegacyId = z.string().uuid().safeParse(legacyId)
+    submissionId = body.submissionId || (validLegacyId.success ? validLegacyId.data : undefined)
     messageId = crypto.randomUUID()
-    idempotencyKey = body.idempotencyKey || body.idempotency_key || messageId
-    if (body.templateData && typeof body.templateData === 'object') {
-      templateData = body.templateData
-    }
+    idempotencyKey = messageId
   } catch {
     return new Response(
       JSON.stringify({ error: 'Invalid JSON in request body' }),
@@ -106,25 +129,42 @@ Deno.serve(async (req) => {
     )
   }
 
-  // Resolve effective recipient: template-level `to` takes precedence over
-  // the caller-provided recipientEmail. This allows notification templates
-  // to always send to a fixed address (e.g., site owner from env var).
-  const effectiveRecipient = template.to || recipientEmail
-
-  if (!effectiveRecipient) {
-    return new Response(
-      JSON.stringify({
-        error: 'recipientEmail is required (unless the template defines a fixed recipient)',
-      }),
-      {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    )
-  }
-
   // Create Supabase client with service role (bypasses RLS)
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
+  let effectiveRecipient: string
+  if (templateName === 'contact-notification') {
+    // Public callers can only notify the fixed owner about a stored enquiry.
+    if (!template.to) return jsonResponse({ error: 'Notification recipient unavailable' }, 500)
+    if (!submissionId) return jsonResponse({ error: 'submissionId is required' }, 400)
+    const { data: submission, error } = await supabase.from('contact_submissions')
+      .select('name, email, phone, company, service, message')
+      .eq('id', submissionId).maybeSingle()
+    if (error) {
+      emailDiagnostic('error', 'Contact submission lookup failed')
+      return jsonResponse({ error: 'Failed to prepare notification' }, 500)
+    }
+    const validated = notificationSchema.safeParse(submission)
+    if (!validated.success) return jsonResponse({ error: 'Invalid contact submission' }, 400)
+    templateData = validated.data
+    effectiveRecipient = template.to
+    idempotencyKey = `contact-notify-${submissionId}`
+  } else {
+    // An anonymous key is not a verified recipient. Never use a body address.
+    const authorization = req.headers.get('Authorization') || ''
+    const match = authorization.match(/^Bearer\s+(\S+)$/i)
+    if (!match) return jsonResponse({ error: 'Verified sign-in required' }, 401)
+    const { data, error } = await supabase.auth.getUser(match[1])
+    const user = data?.user
+    if (error || !user) return jsonResponse({ error: 'Verified sign-in required' }, 401)
+    const email = z.string().email().safeParse(user.email)
+    if (!user.email_confirmed_at || !email.success) {
+      return jsonResponse({ error: 'Verified email required' }, 403)
+    }
+    effectiveRecipient = email.data
+    // The visitor receives fixed copy only, never caller-written name/message.
+    templateData = {}
+    idempotencyKey = `contact-confirm-${user.id}-${new Date().toISOString().slice(0, 10)}`
+  }
 
   // 2. Check suppression list (fail-closed: if we can't verify, don't send)
   const { data: suppressed, error: suppressionError } = await supabase

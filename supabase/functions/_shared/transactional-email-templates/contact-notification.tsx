@@ -58,6 +58,7 @@ const Field = ({ label, value }: { label: string; value?: string }) => (
 
 export const template = {
   component: ContactNotificationEmail,
+  to: 'monia@relanova.be',
   subject: (data: Record<string, any>) =>
     `Nieuw contactformulier - ${data.name || 'onbekend'}`,
   displayName: 'Contact notificatie (Monia)',

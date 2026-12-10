@@ -4,6 +4,7 @@ import { webcrypto } from 'node:crypto';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emailDiagnostic } from '../../supabase/functions/_shared/email-diagnostics';
+import { z } from 'zod';
 
 const address = 'privacy-test@example.test';
 const token = 'private-unsubscribe-token';
@@ -24,7 +25,10 @@ function handler(name: string, results: Array<unknown>, rpcError: unknown = null
   let serve: ((req: Request) => Promise<Response>) | undefined;
   const context = {
     Deno: { env: { get: () => 'test-only' }, serve: (fn: typeof serve) => { serve = fn; } },
-    createClient: () => ({ from: () => chain, rpc }),
+    createClient: () => ({ from: () => chain, rpc, auth: { getUser: async () => ({
+      data: { user: { id: 'verified-user', email: address, email_confirmed_at: '2026-01-01' } }, error: null,
+    }) } }),
+    z,
     emailDiagnostic, Response, Request, URL, URLSearchParams, Uint8Array,
     crypto: webcrypto,
     React: { createElement: () => ({}) }, renderAsync: async () => 'rendered-email',
@@ -68,7 +72,7 @@ describe('real email handler diagnostic paths', () => {
       .mockImplementation(() => {}));
     const { serve } = handler(name, [...results], rpcError);
     const response = await serve(new Request('https://app.test/email', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-session' },
       body: JSON.stringify({ templateName: 'contact-confirmation', recipientEmail: address, token }),
     }));
     expect(response.status).toBe(status);
